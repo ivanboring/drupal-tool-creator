@@ -852,11 +852,12 @@ def _evals_table(points: list[history.Point], slots: dict[str, int], table_id: s
             f'<td class="num"><b>{_pct(p.rate)}</b> <span class="muted">{a.get("passed", 0)}/{a.get("trials", 0)}</span></td>'
             f'<td>{_change_html(p)}</td><td class="num">{_pct(a.get("train_rate"))} · {_pct(a.get("holdout_rate"))}</td>'
             f'<td class="num">{_cost_html(p, "tokens")}</td><td class="num">{_cost_html(p, "seconds")}</td>'
+            f'<td class="num">{p.run.tools or "–"}</td>'
             + (f'<td class="num">{a.get("mean_tool_calls", "–")} · {_pct(a.get("failed_call_rate"))}</td>'
                if calls else "") + '</tr>')
     head = ('<tr><th>Started (UTC)</th>' + ('<th>Module</th>' if module_prefix else "") + '<th>Eval</th><th>Agent</th>'
             + '<th class="num">Rate</th><th>Change</th><th class="num">Train · holdout</th>'
-            '<th class="num">Tokens / trial</th><th class="num">Time / trial</th>'
+            '<th class="num">Tokens / trial</th><th class="num">Time / trial</th><th class="num">Tools</th>'
             + ('<th class="num">Calls / trial · failed</th>' if calls else "") + '</tr>')
     return f'<table id="{E(table_id)}">{head}{"".join(rows)}</table>'
 
@@ -866,7 +867,8 @@ EVALS_CAPTION = ('<p class="muted" style="font-size:13px">Change: against the pr
                  'within noise means one trial or less, which proves nothing. '
                  'Tokens (mean) and time (median trial) per trial: a coloured arrow is a change beyond noise (tested per '
                  'prompt), grey is within noise. Lower is better, and it counts most at the agent\'s top rate, where the rate cannot rise. '
-                 'Tokens are as each backend counts them, so compare them within one agent.</p>')
+                 'Tokens are as each backend counts them, so compare them within one agent. '
+                 'Tools: how many tools the agent saw; the whole list is sent on every turn, so fewer tools cut tokens.</p>')
 
 
 def _scenario_matrix(h: history.History, mid: str) -> str:

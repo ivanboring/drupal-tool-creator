@@ -1,11 +1,11 @@
 ---
 name: tc-reiterate
-description: Step 4 of the tool creator. Use to improve a module's tools by measurement — loop X times: eval the current best variant (which always resets the filesystem and database), read the train failures, make one small tweak to descriptions, input definitions, messages or tool shape, save it as a new variant, eval it, keep it only if the success rate improves (or, once the agent is at its top rate, if it holds the rate with fewer tokens or less time). Reports success rates, tokens and time per variant and ends with the best variant. "/tc-reiterate <module> [loops] [agent]".
+description: Step 4 of the tool creator. Use to improve a module's tools by measurement — loop X times: eval the current best variant (which always resets the filesystem and database), read the train failures, make one small tweak to descriptions, input definitions, messages or tool shape, save it as a new variant, eval it, keep it only if the success rate improves (or, once the agent is at its top rate, if it holds the rate with fewer tokens or less time, including by merging tools into fewer). Eval-driven hill climbing. Reports success rates, tokens, time and tool count per variant and ends with the best variant. "/tc-reiterate <module> [loops] [agent]".
 ---
 
 # Step 4: reiterate
 
-A loop of small, measured changes. Each loop tests **one hypothesis** about why the agent fails,
+Eval-driven hill climbing: a loop of small, measured changes. Each loop tests **one hypothesis** about why the agent fails,
 so you can tell which change helped. The eval is the judge, not your intuition.
 
 Inputs (ask only if not given and not in `.env`/`ITERATIONS.md`):
@@ -70,15 +70,50 @@ remaining loops aim at **tokens and time per trial** with the rate held:
 - tokens: the whole catalog is sent on every turn, so shorter descriptions and input definitions
   cut input tokens on every call; so does one call fewer (a result that already holds the ids the
   next step needs, or no "call X first" when X is not needed);
-- time: fewer turns, fewer failed calls that lead to retries, and faster tool code.
+- time: fewer turns, fewer failed calls that lead to retries, and faster tool code;
+- **fewer tools**: the biggest token lever. Each tool's name, description and schema is in the
+  catalog on every turn, so the end goal is the smallest toolset that holds the rate. See
+  "Compact the toolset" below.
 
 Tokens are counted as the backend reports them and are compared only within one agent. Time is
 the median trial, with the model's load before the first trial left out; it depends on the
 machine, so compare it only between evals run the same way (same agents, same machine). A
 shorter catalog is not free: check the holdout, which is where a lost hint shows first.
 
+## Compact the toolset
+
+At the top rate, work through merges before calling it done. One merge per loop, so a lost trial
+points at one change.
+
+1. **List candidates** from the catalog (`tc tools <m>`) and the traces: tools that act on the
+   same object and are used in the same scenarios (add + update of one thing, enable/disable +
+   update, list + get of one thing), and lookup tools whose answer another tool's result or error
+   message could carry. Rank them by catalog size saved; `tc report` shows the tool count per eval.
+2. **Check access first.** Unattended, merge only tools that have the **same `permission`**, no
+   own `checkAccess()`, and the same `operation`. The merged tool keeps that permission, and
+   `destructive: TRUE` if any part had it. Anything else (different permissions, an own
+   `checkAccess()`, a read tool with a write tool) changes who may do what: write it in
+   `ITERATIONS.md` as a candidate for the user and skip it.
+3. **Keep the schema strict.** A merge that turns required inputs into optional ones loses the
+   guard small models rely on. Prefer merges where the parts' required inputs agree. Otherwise use
+   an `enum` input for the action and say per action what it needs, with an error message that
+   names the missing input. Expect the merged description to need the "when to use which" text
+   that told the old tools apart.
+4. **Build it like a new tool**: the generator, per `create-tool-plugins`. Move the parts' tests
+   into it, delete the old tools and their tests, and fix any `expose.order` ids in `module.yml`
+   and any sibling tool descriptions or messages that named the old tools.
+5. **Keep or drop** by the cost rule: rate and holdout held, tokens per trial down beyond noise.
+   A merge that holds the rate but not the holdout is dropped, however many tokens it saves.
+
+Also try **removing** a tool when its job can move into another tool's result: a lookup that only
+lists ids can often be replaced by listing the valid values in the error message of the tool that
+needs them. The eval decides; a scenario that becomes unsolvable shows up as failures.
+
+## Stop
+
 Stop after three dropped loops in a row (you are at the model's ceiling for this design, or at
-the cost it needs; say so), or when the loops run out.
+the cost it needs; say so), or when the loops run out. At the top rate, do not stop on three
+dropped wording loops while merge candidates are left untried.
 
 ## What a tweak may change
 
@@ -89,12 +124,14 @@ Allowed, in roughly this order of payoff:
 - **result and error messages**: say what happened, return the ids the next call needs, and on
   failure list the valid values or name the tool that finds them;
 - **outputs** added for chaining;
-- tool **shape**: merge two tools an agent confuses, split one that does too much, add a small
-  `read`/`explain` lookup tool. A new tool goes through the generator and gets tests, per the
-  `create-tool-plugins` skill.
+- tool **shape**: merge two tools an agent confuses or that the toolset can do without (see
+  "Compact the toolset"), split one that does too much, add a small `read`/`explain` lookup tool.
+  A new tool goes through the generator and gets tests, per the `create-tool-plugins` skill.
+  Every tool added costs tokens on every turn, so add one only for a rate gain.
 
 Not allowed in this loop (stop and ask the user):
-- `checkAccess()`, permissions, the `destructive` flag;
+- `checkAccess()`, permissions, the `destructive` flag (a merge may only carry them over
+  unchanged, as "Compact the toolset" says);
 - `scenarios.yml`: its prompts, checks, setup or users. Moving the goalposts invalidates every
   earlier number;
 - the agent system prompt in `scenarios.yml`: it is not part of the tools;
@@ -110,19 +147,21 @@ variant (`cd drupal && vendor/bin/phpunit -c web/core web/modules/custom/<tool_m
 
 Target: fc:ollama/<model> (guard: claude:haiku), repeats 2.
 
-| loop | variant | parent | hypothesis | target pass | train | holdout | calls | tokens | time | kept |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | v01 | – | baseline | 9/20 | 50% | 25% | 4.1 | 12.4k | 9.1 s | – |
-| 1 | v02 | v01 | add-redirect: say node_id is numeric, name the lookup tool | 13/20 | 70% | 50% | 3.6 | 11.9k | 8.4 s | yes |
+| loop | variant | parent | hypothesis | target pass | train | holdout | calls | tools | tokens | time | kept |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | v01 | – | baseline | 9/20 | 50% | 25% | 4.1 | 4 | 12.4k | 9.1 s | – |
+| 1 | v02 | v01 | add-redirect: say node_id is numeric, name the lookup tool | 13/20 | 70% | 50% | 3.6 | 4 | 11.9k | 8.4 s | yes |
 ```
 
-Tokens and time are per trial, as `tc report <m>` prints them.
+Tools is how many tools the agent saw. Tokens and time are per trial, as `tc report <m>` prints
+them.
 
 ## Report
 
 At the end, give the user the table, the module page (`workspace/<m>/index.html`, which charts
 success rate, tokens and time per trial over the evals per agent and renders `ITERATIONS.md`), the
-best variant and its numbers per agent (rate, train, holdout, tokens and time per trial), what
+best variant and its numbers per agent (rate, train, holdout, tokens and time per trial, tool
+count), the merges tried and the ones left for the user (access), what
 kinds of changes moved the score or the cost, and what still fails and why. Add the generalisable lessons (what
 description pattern fixed what small-model behaviour) to `memory/LEARNINGS.md`. Next is step 5,
 `tc-finalize`, when the user is satisfied.

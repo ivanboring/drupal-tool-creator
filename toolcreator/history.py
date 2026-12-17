@@ -103,6 +103,12 @@ class Run:
         return self.meta.get("label") or ""
 
     @property
+    def tools(self) -> int | None:
+        """How many tools the agent saw in this eval (fewer tools = a shorter catalog on every turn)."""
+        t = self.meta.get("tools")
+        return len(t) if isinstance(t, list) else None
+
+    @property
     def started(self) -> str:
         return (self.meta.get("started_at") or "").replace("T", " ").rstrip("Z")[:16]
 
@@ -523,12 +529,12 @@ def text_report(module: str) -> str:
     lines = [f"{module}: {len(h.runs)} eval(s), {len(h.versions)} version(s) of the scenarios", ""]
     lines += _versions_text(h) + ([""] if len(h.versions) > 1 or h.stale else [])
     lines.append(f"{'run':38} {'ver':3} {'variant':7} {'agent':32} {'pass':>9} {'rate':>5}  {'change':30} "
-                 f"{'train':>5} {'hold':>5} {'calls':>5}  {'tokens/trial':13} {'time/trial':12} top")
+                 f"{'train':>5} {'hold':>5} {'calls':>5} {'tools':>5}  {'tokens/trial':13} {'time/trial':12} top")
     for p in h.points:
         a = p.stats
         lines.append(f"{p.run.id[:38]:38} {p.run.version.name:3} {p.run.variant:7} {p.agent[:32]:32} "
                      f"{a.get('passed', 0):>3}/{a.get('trials', 0):<5} {_pct(p.rate):>5}  {p.change_text()[:30]:30} "
-                     f"{_pct(a.get('train_rate')):>5} {_pct(a.get('holdout_rate')):>5} {a.get('mean_tool_calls', ''):>5}  "
+                     f"{_pct(a.get('train_rate')):>5} {_pct(a.get('holdout_rate')):>5} {a.get('mean_tool_calls', ''):>5} {p.run.tools or '':>5}  "
                      f"{cost_text(p, 'tokens'):13} {cost_text(p, 'seconds'):12} {'*' if p.at_top else ''}")
     lines.append("tokens/trial and time/trial: change against the previous eval of the agent; ~ = within noise "
                  "(paired by prompt). top * = the agent's top rate on these scenarios.")
@@ -540,7 +546,7 @@ def text_report(module: str) -> str:
         if not b:
             continue
         lines.append(f"  {agent:32} {_pct(b.rate):>5} at {b.run.variant} ({b.run.id}), "
-                     f"{fmt_tokens(b.tokens)} tokens and {fmt_secs(b.seconds)} per trial;   first {_pct(f.rate)} at {f.run.variant}")
+                     f"{fmt_tokens(b.tokens)} tokens and {fmt_secs(b.seconds)} per trial, {b.run.tools or '?'} tools;   first {_pct(f.rate)} at {f.run.variant}")
         top = h.at_top(agent)
         if len(top) > 1:
             parts = [f"{'time' if m == 'seconds' else m} {txt}" for m in METRICS if (txt := fewest_text(h, agent, m))]

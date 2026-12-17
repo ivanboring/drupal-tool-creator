@@ -40,7 +40,7 @@ than work around it.
 | 1 | `tc module prepare <m>` has run, so `module.yml` exists | `tc scenarios check <m>` is green and the user said yes to the list |
 | 2 | Step 1 is done | Variant v01 is saved, `tc variant install <m> v01` works, the tests pass, and each tool's access is approved (or left fail-closed and written down) |
 | 3 | v01 (or any new variant from step 2) is saved | One eval with a strong model and the target small model exists, and the diagnosis table is in `NOTES.md` with nothing pointing back to step 1 or 2 |
-| 4 | Step 3 left only ergonomic failures | X loops ran, or three loops in a row were dropped. Once the target is at its top rate (everything passed twice), the remaining loops cut tokens and time per trial instead. `ITERATIONS.md` names the best variant. |
+| 4 | Step 3 left only ergonomic failures | X loops ran, or three loops in a row were dropped. Once the target is at its top rate (everything passed twice), the remaining loops cut tokens and time per trial instead, first of all by merging tools into fewer. `ITERATIONS.md` names the best variant and lists merges left for the user. |
 | 5 | The user is satisfied with step 4 | `final/` and `REPORT.md` exist, and the module page shows the report |
 
 Going back is normal; say which way and why:
@@ -53,6 +53,8 @@ Going back is normal; say which way and why:
   scenario version (S2, …), and progress restarts there instead of showing a drop.
 - **Inside step 4:** a tweak may add a small lookup tool through `create-tool-plugins`, but its
   access needs the user like any new tool. Unattended, write it in `ITERATIONS.md` and skip it.
+  Merging tools at the top rate is part of step 4 when the parts share one permission and have
+  no `checkAccess()` of their own; a merge that would change access waits for the user the same way.
 
 ## Where the user has to answer
 

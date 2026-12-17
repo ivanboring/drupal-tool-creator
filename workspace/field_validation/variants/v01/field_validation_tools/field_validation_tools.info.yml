@@ -1,0 +1,8 @@
+name: 'Field Validation tools'
+type: module
+description: 'Tool API plugins for Field Validation.'
+package: Tools
+core_version_requirement: ^10 || ^11
+dependencies:
+  - field_validation:field_validation
+  - tool:tool

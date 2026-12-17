@@ -4,7 +4,8 @@ Mirrors what an AI agent gets through tool_ai_connector, so the eval measures th
   - function name  = tool id with ':' replaced by '__'
   - description    = the tool's description
   - parameters     = the tool's input JSON Schema (drush tool:info)
-  - result text    = "Tool Plugin executed successfully: <message>" + "Output for <key>: <value>" lines
+  - result text    = "Tool Plugin executed successfully: <message>[\n<hints>]" + "Output for <key>: <value>"
+                     lines; on an input failure, the input schema (tool 1.0.0-rc1)
 
 Execution goes through `drush tool:run --uid=<run_as> --json`, i.e. the Tool API's own runner with
 its input validation and access checks.
@@ -105,10 +106,13 @@ class Runner:
                 text = "Tool Plugin executed unsuccessfully: " + (r.stderr.strip() or r.stdout.strip() or "no output")[-1500:]
                 rec.update(success=False, error_type="crash", message=text)
             elif doc.get("success"):
-                text = "Tool Plugin executed successfully: " + str(doc.get("message") or "")
+                # tool_ai_connector appends the result's hints (entity handle metadata) to the
+                # message the model reads; drush --json returns them separately (tool >= rc1).
+                msg = "\n".join([str(doc.get("message") or ""), *map(str, doc.get("hints") or [])])
+                text = "Tool Plugin executed successfully: " + msg
                 for k, v in (doc.get("outputs") or {}).items():
                     text += f"\nOutput for {k}: {_stringify(v)}"
-                rec.update(success=True, error_type=None, message=str(doc.get("message") or ""))
+                rec.update(success=True, error_type=None, message=msg)
             else:
                 msg = str(doc.get("message") or doc.get("error") or "unknown failure")
                 text = "Tool Plugin executed unsuccessfully: " + msg

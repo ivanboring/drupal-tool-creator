@@ -56,7 +56,7 @@ What makes a toolset work for agents, small ones especially:
 
 Use the generator's default plugin id, `<tool_module>_<label>` (e.g.
 `redirect_tools_create_redirect`): it groups the tools by name, and the `drush generate plugin:tool`
-in tool 1.0.0-beta12 rejects a `prefix:name` id as "not a correct machine name" even though the
+in tool 1.0.0-beta12 and rc1 rejects a `prefix:name` id as "not a correct machine name" even though the
 attribute itself accepts one. Get the user's OK on the table.
 
 ## 3. Create the companion module

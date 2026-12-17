@@ -11,11 +11,24 @@ You pick a module. The lab does five steps, each a skill a coding agent follows:
 | 1 | `tc-scenarios` | Agree what the tools must let an agent do: scenarios, several prompt phrasings each (one held out), PHP checks that prove the outcome. Written with Claude/Codex/OpenCode, or from your own list. |
 | 2 | `tc-generate-tools` | Generate the first version of the tools, following the tool module's own `create-tool-plugins` skill: the generator, fail-closed access you approve, unit + kernel tests. Saved as variant `v01`. |
 | 3 | `tc-simulate-agent` | Put agents in the agent's seat: a strong model (Claude/Codex) for the ceiling, small models (Ollama, OpenRouter, OpenCode) for robustness, and optionally the coding agent walking a scenario itself. Diagnose why things fail. |
-| 4 | `tc-reiterate` | Loop X times: eval, read the failures, make one small tweak (descriptions, inputs, messages, tool shape), save a new variant, eval again, keep it only if the success rate improves. Once the agent is at its top rate, keep tweaks that hold the rate with fewer tokens or less time. |
+| 4 | `tc-reiterate` | Eval-driven hill climbing. Loop X times: eval, read the failures, make one small tweak (descriptions, inputs, messages, tool shape), save a new variant, eval again, keep it only if the success rate improves. Once the agent is at its top rate, keep tweaks that hold the rate with fewer tokens or less time. |
 | 5 | `tc-finalize` | Confirm the best variant across agents, make tests/phpcs/phpstan pass, export it with a report. |
 
 `tool-creator` is the skill for the whole process: it works out which step a module is at and
 continues from there.
+
+Step 4 is **eval-driven hill climbing**. The eval is the objective: the success rate over the
+scenarios, then tokens and time per trial once the rate is at the top. Each loop makes one small
+change to the tools, evaluates it, and keeps it only if the score improves; otherwise it goes back
+to the best variant so far. At the top rate the climb also compacts the toolset: every tool's
+description and schema is sent on every turn, so the aim is as few tools as hold the rate. It
+merges tools one pair per loop and keeps a merge only if the rate and holdout hold and tokens drop.
+It merges unattended only tools with the same permission and no access code of their own; other
+merges are listed for you to decide, since they change who may do what. Three things keep the climb honest. Every eval starts from a reset
+filesystem and database, so runs compare like for like. A change counts only if it beats the noise.
+And a held-out prompt per scenario is never tuned against, so a gain that does not carry over to
+it shows up as overfitting. Like any hill climb, it finds a local best: it shrinks and reshapes the
+toolset it starts from, but a different design altogether is a step 2 decision.
 
 ## Setup
 

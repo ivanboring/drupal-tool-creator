@@ -35,7 +35,7 @@ Ground rules:
 | `.ddev/commands/web/{tc,claude,codex,opencode}` | `ddev tc`, `ddev claude`, … at the repo root in the web container. |
 | `.ddev/scripts/link-skills.sh` | Links `.agents/skills/*` into `.claude/skills/`, and the tool module's two skills into both. |
 | `site/` | `provision.sh` (builds `drupal/`), `baseline.sh` (capture/restore FS + DB), `lib.sh`. |
-| `toolcreator/` | The harness. `site.py` (drush, PHP checks, DB dump/restore), `workspace.py` (module.yml, variants, autosave), `scenarios.py` (scenarios.yml schema), `tools.py` (catalog + runner mirroring tool_ai_connector), `mcp_server.py` (stdio MCP bridge), `agents/` (fc, claude, codex, opencode), `evaluate.py` (install, trials, scoring, reports), `history.py` (every eval of a module, tagged by scenario version, with change and best so far, and tokens and time per trial with a noise test: `tc report` and the overview pages), `html.py` (the HTML pages), `cli.py`. |
+| `toolcreator/` | The harness. `site.py` (drush, PHP checks, DB dump/restore), `workspace.py` (module.yml, variants, autosave), `scenarios.py` (scenarios.yml schema), `tools.py` (catalog + runner mirroring tool_ai_connector), `mcp_server.py` (stdio MCP bridge), `agents/` (fc, claude, codex, opencode), `evaluate.py` (install, trials, scoring, reports), `history.py` (every eval of a module, tagged by scenario version, with change and best so far, tokens and time per trial with a noise test, and the tool count: `tc report` and the overview pages), `html.py` (the HTML pages), `cli.py`. |
 | `.ddev/nginx/tc-reports.conf` | Serves `workspace/` at `/tc/` on the site (HTML reports), minus `.cache/` and `autosave/`. |
 
 - Edit skills under `.agents/skills/`; `.claude/skills/` holds symlinks only. Keep

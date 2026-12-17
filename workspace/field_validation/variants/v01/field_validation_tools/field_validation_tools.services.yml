@@ -1,0 +1,11 @@
+services:
+  field_validation_tools.helper:
+    class: Drupal\field_validation_tools\FieldValidationToolsHelper
+    arguments:
+      - '@entity_type.manager'
+      - '@entity_type.bundle.info'
+      - '@entity_field.manager'
+      - '@plugin.manager.field_validation.field_validation_rule'
+      - '@config.typed'
+      - '@validation.constraint'
+  Drupal\field_validation_tools\FieldValidationToolsHelper: '@field_validation_tools.helper'

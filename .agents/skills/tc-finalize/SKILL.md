@@ -32,7 +32,7 @@ description: Step 5 of the tool creator. Use when the reiterate loop is done and
    module unasked.
 5. **Write `workspace/<m>/REPORT.md`:** the scenarios (one line each); the toolset (id,
    operation, description, permission); the final eval table per agent with train, holdout,
-   tokens and time per trial;
+   tokens and time per trial; the tool count, first and final, and merges left for the user;
    the iteration history from `ITERATIONS.md` in short; what still fails and why; access decisions
    and who approved them. Link the final run's `report.md` and `report.html`. `tc html <m>` then
    renders `REPORT.md` at the top of the module page, `workspace/<m>/index.html`, which is what

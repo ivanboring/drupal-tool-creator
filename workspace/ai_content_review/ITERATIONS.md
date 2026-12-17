@@ -325,3 +325,20 @@ gemma4:e2b's ceiling on this design in base mode. The batch shape moves the tria
 than removing it: one call per suggestion loses a planned second call (chatty), one call for all
 fills in suggestions the user left alone (terse). v22 is kept in variants/ with its tests, in case
 a later scenario set weighs those prompts differently; it is not the step-5 default.
+
+## 2026-12-17: site upgraded (tool 1.0.0-rc1, ai_content_review 1.0.0-alpha4, core 11.5.1)
+
+Same variant v22, same agents, 3 repeats (`20261217-084009-v22-tool-rc1-acr-alpha4`): gemma4:e2b
+101/105 (train 97%, holdout 93%), qwen3-coder:30b 105/105. Rates as on beta12/alpha3; the failures
+are the known ones (create-rule/ui-words holdout 1/3, triage-suggestions/terse 2/3).
+
+Tokens rose +9% (gemma) and +5% (qwen) per trial with no change to the tools: rc1's `drush tool:info`
+writes optional inputs as `"type": ["string", "null"]` where beta12 wrote `oneOf`, and Ollama renders
+the first but dropped the second. Measured directly: +176 prompt tokens per turn on both models for
+the same catalog. Compare tokens only between evals on rc1; this eval is the new base (loop 0) for
+cost loops.
+
+v20 (the best) on the upgraded site (`20261217-095654-v20-v20-tool-rc1-acr-alpha4`): gemma4:e2b
+102/105 (train 99%, holdout 93%), 6.7k tokens and 2.9 s per trial; qwen3-coder:30b 105/105, 8.5k
+tokens and 2.8 s. Same rate as loop 23 on beta12 (102/105); the holdout is one trial lower
+(create-rule/ui-words 1/3), within noise. v20 is still the best and the base for the next loops.

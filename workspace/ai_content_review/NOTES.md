@@ -322,3 +322,19 @@ claude:sonnet on the same prompt and tools: 10/10, always "accepted" for the hea
   sends one decide call (176 of 180), it gives
   every suggestion a value, and "leave the rest" becomes "ignored" (terse 1/3 in the v22 eval,
   6/10 in the screen); "don't touch the other suggestion" (chatty) sometimes did the same.
+
+## 2026-12-17: upgrade to tool 1.0.0-rc1 and ai_content_review 1.0.0-alpha4
+
+- v20 (the best) and v22 work unchanged: every class and method the tools use still exists; their 84 and 85 tests pass; the eval
+  rate is unchanged (see ITERATIONS.md). Old baselines kept in `baselines-tool-beta12/`.
+- rc1 removed `$multiple` from the definition constructors (the tools use named arguments, so no
+  effect) and logs the real exception on a runtime failure, telling the agent only its class.
+- Core 11.5 deprecates committing a transaction by letting it go out of scope:
+  ApplySuggestionTool's `unset($transaction)` should become `$transaction->commitOrRelease()`
+  (fix in step 5; phpstan will flag it).
+- alpha4 adds suggestion types (`text_remove`, `reference_add/remove/replace`) and
+  `SuggestionPluginInterface::canApply()`. The apply tool rejects any suggestion with no
+  suggested value as "a general recommendation", which is the wrong message for `text_remove`.
+  The scenarios have no such suggestion, so the eval cannot see it.
+- Token counts are not comparable across the upgrade (Ollama renders rc1's nullable types; +176
+  tokens per turn).
